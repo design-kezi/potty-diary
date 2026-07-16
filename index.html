@@ -365,7 +365,7 @@ body[data-th="1"] .heatCnt{color:#1A1A1A;}
 <div id="app">
   <header>
     <div><h1><span class="name" id="dogName">콩이</span> 배변일기 <span id="cnt" style="font-size:12px;opacity:.55;font-weight:400"></span></h1>
-      <div class="sub" id="hint">스탬프 고르고 지도 톡! 시간은 자동으로 남아요</div></div>
+      <div class="sub" id="hint">지도 톡=기록 · 스탬프 톡=삭제 · 꾹 눌러 끌면 이동</div></div>
   </header>
   <div id="datebar">
     <button id="prevDay">‹</button>
@@ -520,6 +520,7 @@ function drawStamps(){
     el.textContent = s.type==='poop' ? '💩' : '';
     el.style.left=(s.nx*stage.clientWidth)+'px';
     el.style.top=(s.ny*stage.clientHeight)+'px';
+    el.__stamp=s;
     stage.appendChild(el);stampEls.push(el);
   });
   // 패드 목표 마커 (기록/인사이트 공통)
@@ -726,8 +727,35 @@ function applyName(r,n){
 }
 
 /* ============ 포인터 ============ */
+/* 기록 탭: 스탬프 톡=삭제 / 꾹+드래그=이동 */
+let recTouch=null;
+function hitStampEl(cx,cy){
+  let best=null,bd=24;
+  stampEls.forEach(el=>{
+    if(!el.__stamp)return;
+    const d=Math.hypot(parseFloat(el.style.left)-cx,parseFloat(el.style.top)-cy);
+    if(d<bd){bd=d;best=el;}
+  });
+  return best;
+}
+async function deleteRemote(st){ if(SB&&st.synced){try{await SB.from('stamps').delete().eq('id',st.id);}catch(e){}} }
 let drag=null;
 stage.addEventListener('pointerdown',e=>{
+  if(mode==='record'&&e.isPrimary){
+    const rect=stage.getBoundingClientRect();
+    const cx=e.clientX-rect.left, cy=e.clientY-rect.top;
+    const el=hitStampEl(cx,cy);
+    recTouch={pid:e.pointerId,cx,cy,el,moved:false,moving:false};
+    if(el&&dayOffset===0){
+      recTouch.lp=setTimeout(()=>{
+        recTouch.moving=true;haptic();
+        el.style.zIndex=30;
+        el.style.transform='scale(1.35) rotate('+seedRot(el.__stamp)+'deg)';
+      },420);
+      stage.setPointerCapture(e.pointerId);
+    }
+    return;
+  }
   if(mode!=='edit')return;
   if(drag)return;                       // 이미 드래그 중이면 두 번째 손가락 무시 (멀티터치 차단)
   const h=e.target.closest('.handle');
@@ -741,6 +769,16 @@ stage.addEventListener('pointerdown',e=>{
   select(null);
 });
 stage.addEventListener('pointermove',e=>{
+  if(recTouch&&e.pointerId===recTouch.pid){
+    const rect=stage.getBoundingClientRect();
+    const cx=e.clientX-rect.left, cy=e.clientY-rect.top;
+    if(!recTouch.moving){
+      if(Math.hypot(cx-recTouch.cx,cy-recTouch.cy)>10){recTouch.moved=true;clearTimeout(recTouch.lp);}
+    }else{
+      recTouch.el.style.left=cx+'px';recTouch.el.style.top=cy+'px';
+    }
+    return;
+  }
   if(!drag||e.pointerId!==drag.pid)return;   // 시작한 손가락의 이벤트만 반영
   const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
   const s=snapEdges(drag.r,drag.P,dx,dy,drag.m,drag.dir);
@@ -774,6 +812,7 @@ stage.addEventListener('pointerup',e=>{
 });
 /* iOS가 제스처를 가로채면 pointercancel — 드래그 원복 (유령 드래그/찌그러짐 방지) */
 stage.addEventListener('pointercancel',e=>{
+  if(recTouch&&e.pointerId===recTouch.pid){clearTimeout(recTouch.lp);if(recTouch.moving)drawStamps();recTouch=null;return;}
   if(drag&&e.pointerId===drag.pid)endDrag(false);
 });
 
@@ -785,7 +824,7 @@ document.querySelectorAll('#tabs button').forEach(b=>{
     select(null);resetRoomPaint();
     document.getElementById('datebar').style.display = mode==='record'?'flex':'none';
     document.getElementById('pastHint').style.display = mode==='record'?'block':'none';
-    const hints={record:'스탬프 고르고 지도 톡! 시간은 자동으로 남아요',
+    const hints={record:'지도 톡=기록 · 스탬프 톡=삭제 · 꾹 눌러 끌면 이동',
                  insight:'진한 방 = '+dogName+' 최애 스팟. 거기가 패드 자리',
                  edit:'방 드래그로 이동 · 탭하면 크기조절 점이 나와요',
                  my:dogName+'와 나의 이야기'};
@@ -812,10 +851,10 @@ document.getElementById('add').onclick=()=>{
 document.getElementById('undo').onclick=undo;
 
 /* ============ 유틸 ============ */
-function toast(t,undoFn,actionFn){
+function toast(t,undoFn,actionFn,undoLabel){
   const el=document.getElementById('toast');el.innerHTML='';
   el.append(Object.assign(document.createElement('span'),{textContent:t}));
-  if(undoFn){const b=document.createElement('button');b.textContent='지우기';b.onclick=()=>undoFn();el.appendChild(b);}
+  if(undoFn){const b=document.createElement('button');b.textContent=undoLabel||'지우기';b.onclick=()=>undoFn();el.appendChild(b);}
   if(actionFn){const b=document.createElement('button');b.textContent='오늘로';b.onclick=()=>{actionFn();el.classList.remove('show');};el.appendChild(b);}
   el.classList.add('show');
   clearTimeout(el.__t);el.__t=setTimeout(()=>el.classList.remove('show'),2600);
