@@ -66,7 +66,7 @@ body[data-mode="edit"] #editBar{display:flex;}
 #editBar button{flex:1;padding:10px 0;font-size:13.5px;font-weight:700;border-radius:var(--r-sm);}
 #summary{display:none;margin:4px 16px;padding:10px 14px;font-size:14px;line-height:1.4;}
 body[data-mode="insight"] #summary{display:block;}
-#recList{display:none;max-height:76px;overflow-y:auto;margin:0 16px 4px;}
+#recList{display:none;max-height:150px;overflow-y:auto;margin:0 16px 4px;}
 body[data-mode="insight"] #recList{display:block;}
 #recList .row{display:flex;justify-content:space-between;padding:7px 4px;font-size:13.5px;}
 #tabs{display:flex;gap:6px;padding-top:6px;}
@@ -225,15 +225,6 @@ body[data-mode="insight"] #padCard.show{display:flex;}
 .padMark span{font-family:'Jua';font-size:10px;color:#FF4D97;z-index:1;}
 .padMark.pulse{animation:padPulse 1.6s ease-in-out 2;}
 @keyframes padPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.12);}}
-/* 시간대 차트 */
-#timeChart{display:none;margin:0 16px 4px;padding:9px 12px 6px;gap:7px;align-items:flex-end;
-  background:#fff;border:2px solid #1A1A1A;border-radius:var(--r-md);box-shadow:3px 3px 0 #FFD3E8;height:78px;}
-body[data-mode="insight"] #timeChart{display:flex;}
-#timeChart .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;height:100%;justify-content:flex-end;}
-#timeChart .bar{width:70%;background:#FF8FC4;border:1.5px solid #1A1A1A;border-radius:5px 5px 2px 2px;min-height:2px;transition:height .3s;}
-#timeChart .col.max .bar{background:#FF4D97;}
-#timeChart .lbl{font-size:9.5px;color:#9a8f96;}
-#timeChart .num{font-family:'Jua';font-size:10px;}
 
 /* ============ 시안 ① Y2K 스티커 팝 ============ */
 body[data-th="1"]{background:#FFF7FB;color:#1A1A1A;font-family:'IBM Plex Sans KR';}
@@ -407,7 +398,6 @@ body[data-th="1"] .heatCnt{color:#1A1A1A;}
     </div>
     <div id="withdrawLink">회원탈퇴</div>
   </div>
-  <div id="timeChart"></div>
   <div id="recList"></div>
   <footer>
     <div id="stampBar">
@@ -603,20 +593,7 @@ function drawInsight(){
     row.innerHTML=`<span>${STAMP_TYPES[s.type].emoji} ${s.room}</span><span class="when">${relTime(s.ts)}</span>`;
     list.appendChild(row);
   });
-  drawTimeChart(vis);
   drawPadCard(by,vis);
-}
-/* 시간대 차트: 하루를 6구간으로 */
-function drawTimeChart(vis){
-  const B=[['새벽',0,6],['아침',6,10],['낮',10,14],['오후',14,18],['저녁',18,22],['밤',22,24]];
-  const cnt=B.map(([n,a,b])=>vis.filter(s=>{const h=new Date(s.ts).getHours();return h>=a&&h<b;}).length);
-  const max=Math.max(1,...cnt);
-  const el=document.getElementById('timeChart');el.innerHTML='';
-  B.forEach(([n],i)=>{
-    const col=document.createElement('div');col.className='col'+(cnt[i]===max&&cnt[i]>0?' max':'');
-    col.innerHTML=`<span class="num">${cnt[i]||''}</span><div class="bar" style="height:${Math.round(cnt[i]/max*36)+2}px"></div><span class="lbl">${n}</span>`;
-    el.appendChild(col);
-  });
 }
 /* 교정 제안 카드 */
 function drawPadCard(by,vis){
@@ -845,6 +822,8 @@ function toast(t,undoFn,actionFn){
 }
 function haptic(){if(navigator.vibrate)navigator.vibrate(8);}
 window.addEventListener('resize',()=>{rooms.forEach(renderRoom);drawStamps();if(mode==='insight')drawInsight();});
+/* 지도 크기가 변할 때(탭 전환·카드 등장·키보드) 방·스탬프를 항상 재배치 — 잘림 방지 */
+new ResizeObserver(()=>{rooms.forEach(renderRoom);drawStamps();positionHandles();positionChips();}).observe(stage);
 initRooms();updateDatebar();drawStamps();
 
 /* ================================================================
