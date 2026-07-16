@@ -272,6 +272,25 @@ body[data-th="1"] .heatCnt{color:#1A1A1A;}
 </style>
 </head>
 <body data-mode="record" data-th="1">
+<script>
+/* 조기 안전망: 메인 스크립트가 죽어도 스플래시에 갇히지 않게 */
+window.__bootOK=false;
+window.addEventListener('error',function(e){
+  var c=document.getElementById('splashCopy');
+  if(c&&!window.__bootOK)c.textContent='⚠️ '+(e.message||'스크립트 오류');
+});
+setTimeout(function(){
+  if(window.__bootOK)return;
+  var sp=document.getElementById('scrSplash');
+  if(sp&&sp.classList.contains('show')){
+    sp.classList.remove('show');
+    var done=false;
+    try{done=!!(localStorage.getItem('pn_onboarded')||JSON.parse(localStorage.getItem('pn_stamps')||'[]').length);}catch(err){}
+    var w=document.getElementById('scrWelcome');
+    if(!done&&w)w.classList.add('show');
+  }
+},3500);
+</script>
 <!-- ===== S0 스플래시 ===== -->
 <div class="screen show" id="scrSplash">
   <i class="tape1"></i><i class="tape2"></i>
@@ -425,6 +444,11 @@ body[data-th="1"] .heatCnt{color:#1A1A1A;}
 
 <script>
 /* ============ 상태 ============ */
+function uuid(){
+  if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{
+    const r=Math.random()*16|0;return (c==='x'?r:(r&0x3|0x8)).toString(16);});
+}
 const stage=document.getElementById('stage');
 const SNAP=10, MIN=44, DAY=864e5;
 let rooms=[], stamps=[], sel=null, undoStack=[], guides=[], mode='record', filter='all';
@@ -1120,7 +1144,7 @@ try{
   save();
 }catch(e){}
 
-try{ boot(); }catch(e){ hideScreens(); }
+try{ boot(); window.__bootOK=true; }catch(e){ hideScreens(); }
 
 /* 워치독: 어떤 이유로든 3초 뒤에도 스플래시가 떠 있으면 강제 진행 */
 setTimeout(()=>{
