@@ -548,7 +548,7 @@ function copyFor(type,room){
 function addStamp(nx,ny,type){
   if(dayOffset!==0){toast('지난 페이지엔 못 써요. 오늘로 돌아갈까요?',null,()=>{dayOffset=0;updateDatebar();drawStamps();});return;}
   const room=roomAt(nx,ny);
-  const s={id:crypto.randomUUID(),nx,ny,type,ts:Date.now(),room:room?room.name:'집안',synced:false};
+  const s={id:uuid(),nx,ny,type,ts:Date.now(),room:room?room.name:'집안',synced:false};
   const isFirst=stamps.length===0;
   stamps.push(s);save();drawStamps();
   pushRemote(s);
@@ -1114,11 +1114,22 @@ function refreshApp(){
   document.getElementById('dogName').textContent=dogName;
   rooms.forEach(renderRoom);drawStamps();updateDatebar();
 }
-/* 기존 스탬프에 id 소급 부여 (v1 마이그레이션) */
-stamps.forEach(st=>{ if(!st.id){st.id=crypto.randomUUID();st.synced=SB?false:undefined;} });
-save();
+/* 기존 스탬프에 id 소급 부여 (v1 마이그레이션) — 실패해도 boot는 반드시 실행 */
+try{
+  stamps.forEach(st=>{ if(!st.id){st.id=uuid();st.synced=SB?false:undefined;} });
+  save();
+}catch(e){}
 
-boot();
+try{ boot(); }catch(e){ hideScreens(); }
+
+/* 워치독: 어떤 이유로든 3초 뒤에도 스플래시가 떠 있으면 강제 진행 */
+setTimeout(()=>{
+  const sp=document.getElementById('scrSplash');
+  if(sp&&sp.classList.contains('show')){
+    sp.classList.remove('show');
+    if(!(stamps.length||localStorage.getItem('pn_onboarded')))showScreen('scrWelcome');
+  }
+},3000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
