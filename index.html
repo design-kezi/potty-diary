@@ -55,6 +55,7 @@ body[data-mode="record"] #stampBar{display:flex;}
 .stampBtn{display:flex;align-items:center;gap:7px;padding:10px 18px;font-size:14px;font-weight:700;border-radius:var(--r-md);transition:all .12s;}
 .miniPuddle{display:inline-block;width:20px;height:14px;background:#FFE476;border:2px solid #1A1A1A;
   border-radius:55% 45% 62% 38% / 58% 52% 48% 42%;}
+.miniPad{display:inline-block;width:20px;height:14px;border:2px dashed #FF4D97;border-radius:4px;background:rgba(255,255,255,.6);}
 .miniPoop{font-style:normal;font-size:16px;line-height:1;
   filter:drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff);}
 #insightBar{display:none;gap:6px;margin-bottom:8px;align-items:center;}
@@ -66,8 +67,7 @@ body[data-mode="edit"] #editBar{display:flex;}
 #editBar button{flex:1;padding:10px 0;font-size:13.5px;font-weight:700;border-radius:var(--r-sm);}
 #summary{display:none;margin:4px 16px;padding:10px 14px;font-size:14px;line-height:1.4;}
 body[data-mode="insight"] #summary{display:block;}
-#recList{display:none;max-height:150px;overflow-y:auto;margin:0 16px 4px;}
-body[data-mode="insight"] #recList{display:block;}
+#recList{max-height:52vh;overflow-y:auto;margin-bottom:10px;}
 #recList .row{display:flex;justify-content:space-between;padding:7px 4px;font-size:13.5px;}
 #tabs{display:flex;gap:6px;padding-top:6px;}
 #tabs button{flex:1;min-height:46px;font-size:12.5px;border-radius:var(--r-sm);transition:all .12s;}
@@ -218,11 +218,11 @@ body[data-mode="insight"] #padCard.show{display:flex;}
 #padCard button:active{transform:translate(1px,1px);box-shadow:0 0 0;}
 #padCard button.ghost{background:#fff;color:#1A1A1A;}
 /* 패드 마커 (지도 위 목표 스티커) */
-.padMark{position:absolute;width:44px;height:34px;margin:-17px -22px;z-index:7;pointer-events:none;
-  background:#fff;border:2px solid #1A1A1A;border-radius:var(--r-xs);box-shadow:2.5px 2.5px 0 rgba(26,26,26,.2);
+.padMark{position:absolute;width:56px;height:42px;margin:-21px -28px;z-index:3;pointer-events:none;
+  background:rgba(255,255,255,.38);border:2px dashed rgba(26,26,26,.5);border-radius:var(--r-xs);
   display:flex;align-items:center;justify-content:center;}
-.padMark::before{content:'';position:absolute;inset:5px;border:1.5px dashed #FF4D97;border-radius:6px;}
-.padMark span{font-family:'Jua';font-size:10px;color:#FF4D97;z-index:1;}
+.padMark::before{content:'';position:absolute;inset:5px;border:1.5px dashed rgba(255,77,151,.55);border-radius:6px;}
+.padMark span{font-family:'Jua';font-size:10px;color:rgba(255,77,151,.75);z-index:1;}
 .padMark.pulse{animation:padPulse 1.6s ease-in-out 2;}
 @keyframes padPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.12);}}
 
@@ -248,6 +248,7 @@ body[data-th="1"] .stampBtn{border:2px solid #1A1A1A;background:#fff;box-shadow:
 body[data-th="1"] .stampBtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(26,26,26,.18);}
 body[data-th="1"] .stampBtn.on[data-t="pee"]{background:#FFF3C4;box-shadow:1.5px 1.5px 0 rgba(26,26,26,.25);transform:translate(1px,1px);}
 body[data-th="1"] .stampBtn.on[data-t="poop"]{background:#FFC46B;box-shadow:1.5px 1.5px 0 rgba(26,26,26,.25);transform:translate(1px,1px);}
+body[data-th="1"] .stampBtn.on[data-t="pad"]{background:#FFF0F7;box-shadow:1.5px 1.5px 0 rgba(26,26,26,.25);transform:translate(1px,1px);}
 body[data-th="1"] #tabs button{border:2px solid transparent;color:#B3A6AD;font-family:'Jua';}
 body[data-th="1"] #tabs button.on{border-color:#1A1A1A;background:#FF4D97;color:#fff;box-shadow:2.5px 2.5px 0 rgba(26,26,26,.2);}
 body[data-th="1"] #toast{background:#1A1A1A;color:#fff;font-family:'Jua';border-radius:var(--r-md);}
@@ -363,6 +364,11 @@ setTimeout(function(){
   <p id="legalBody" style="max-height:40vh;overflow-y:auto;white-space:pre-line"></p>
   <button class="bigBtn" onclick="closeSheet('shLegal')">닫기</button>
 </div></div>
+<div class="sheetWrap" id="shHistory"><div class="sheet">
+  <h3>🧾 기록 히스토리</h3>
+  <div id="recList"></div>
+  <button class="txtBtn" onclick="closeSheet('shHistory')">닫기</button>
+</div></div>
 <div class="sheetWrap" id="shLogout"><div class="sheet">
   <h3>로그아웃할까요?</h3>
   <p id="logoutMsg">로그아웃해도 기록은 계정에 안전해요.</p>
@@ -417,16 +423,17 @@ setTimeout(function(){
     </div>
     <div id="withdrawLink">회원탈퇴</div>
   </div>
-  <div id="recList"></div>
   <footer>
     <div id="stampBar">
       <button class="stampBtn on" data-t="pee"><i class="miniPuddle"></i> 쉬</button>
       <button class="stampBtn" data-t="poop"><i class="miniPoop">💩</i> 응아</button>
+      <button class="stampBtn" data-t="pad"><i class="miniPad"></i> 패드</button>
     </div>
     <div id="insightBar">
       <button data-f="all" class="on">전체</button>
       <button data-f="pee">💧</button>
       <button data-f="poop">💩</button>
+      <button id="btnHistory">🧾 히스토리</button>
       <button id="clearData">기록 비우기</button>
     </div>
     <div id="editBar">
@@ -444,6 +451,7 @@ setTimeout(function(){
 
 <script>
 /* ============ 상태 ============ */
+var SB=null;   // Supabase 클라이언트 — 운영 레이어에서 대입 (선선언으로 TDZ 방지)
 function uuid(){
   if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{
@@ -620,6 +628,14 @@ function drawInsight(){
   });
   drawPadCard(by,vis);
 }
+/* 팔레트로 패드 설치/이동 */
+function placePad(nx,ny){
+  const isNew=!pad;
+  const room=roomAt(nx,ny);
+  pad={nx,ny,ts:isNew?Date.now():pad.ts,room:room?room.name:'집안'};
+  savePad();drawStamps();haptic();
+  toast(isNew?'패드 등록! 5일간 그대로 두세요 🧻':'패드를 옮겼어요');
+}
 /* 교정 제안 카드 */
 function drawPadCard(by,vis){
   const card=document.getElementById('padCard');card.innerHTML='';card.classList.remove('show');
@@ -768,7 +784,7 @@ stage.addEventListener('pointerdown',e=>{
   if(mode==='record'&&e.isPrimary){
     const rect=stage.getBoundingClientRect();
     const cx=e.clientX-rect.left, cy=e.clientY-rect.top;
-    const el=hitStampEl(cx,cy);
+    const el=curStamp==='pad'?null:hitStampEl(cx,cy);
     recTouch={pid:e.pointerId,cx,cy,el,moved:false,moving:false};
     if(el&&dayOffset===0){
       recTouch.lp=setTimeout(()=>{
@@ -820,11 +836,34 @@ function endDrag(commit){
   drag=null;checkOverlap();
 }
 stage.addEventListener('pointerup',e=>{
-  if(mode!=='edit'){
-    if(mode==='record'&&e.isPrimary){   // 멀티터치 두 번째 손가락으로 오기록 방지
-      const rect=stage.getBoundingClientRect();
-      addStamp((e.clientX-rect.left)/stage.clientWidth,(e.clientY-rect.top)/stage.clientHeight,curStamp);
+  if(recTouch&&e.pointerId===recTouch.pid){
+    const rt=recTouch;recTouch=null;clearTimeout(rt.lp);
+    const rect=stage.getBoundingClientRect();
+    const cx=e.clientX-rect.left, cy=e.clientY-rect.top;
+    if(rt.moving){                    // 꾹+드래그 → 스탬프 이동
+      const st=rt.el.__stamp;
+      st.nx=Math.max(0,Math.min(1,cx/stage.clientWidth));
+      st.ny=Math.max(0,Math.min(1,cy/stage.clientHeight));
+      st.room=roomAt(st.nx,st.ny)?.name||'집안';
+      if(SB)st.synced=false;
+      save();drawStamps();pushRemote(st);
+      toast('「'+st.room+'」으로 자리 옮겼어요 ✍️');haptic();
+    }else if(rt.el&&!rt.moved){       // 스탬프 톡 → 삭제
+      if(dayOffset!==0){toast('지난 페이지는 구경만 할 수 있어요');}
+      else{
+        const st=rt.el.__stamp;
+        const i=stamps.indexOf(st);
+        stamps.splice(i,1);save();drawStamps();deleteRemote(st);
+        toast('스탬프 지웠어요',()=>{stamps.splice(Math.min(i,stamps.length),0,st);
+          if(SB)st.synced=false;save();drawStamps();pushRemote(st);toast('다시 붙였어요!');},null,'되돌리기');
+      }
+    }else if(!rt.el&&!rt.moved&&e.isPrimary){   // 빈 곳 톡
+      if(curStamp==='pad'){placePad(cx/stage.clientWidth,cy/stage.clientHeight);}
+      else addStamp(cx/stage.clientWidth,cy/stage.clientHeight,curStamp);
     }
+    return;
+  }
+  if(mode!=='edit'){
     return;
   }
   if(!drag||e.pointerId!==drag.pid)return;
@@ -859,13 +898,15 @@ document.querySelectorAll('#tabs button').forEach(b=>{
 });
 document.querySelectorAll('.stampBtn').forEach(b=>{
   b.onclick=()=>{curStamp=b.dataset.t;haptic();
-    document.querySelectorAll('.stampBtn').forEach(x=>x.classList.toggle('on',x===b));};
+    document.querySelectorAll('.stampBtn').forEach(x=>x.classList.toggle('on',x===b));
+    if(curStamp==='pad')toast(pad?'지도를 톡 = 패드 위치 이동':'패드 놓을 자리를 톡!');};
 });
 document.querySelectorAll('#insightBar button[data-f]').forEach(b=>{
   b.onclick=()=>{filter=b.dataset.f;
     document.querySelectorAll('#insightBar button[data-f]').forEach(x=>x.classList.toggle('on',x===b));
     drawStamps();drawInsight();};
 });
+document.getElementById('btnHistory').onclick=()=>{openSheet('shHistory');};
 document.getElementById('clearData').onclick=()=>{
   if(confirm('기록을 모두 비울까요? (집 모양은 남아요)')){stamps=[];save();drawStamps();drawInsight();}
 };
@@ -895,7 +936,7 @@ initRooms();updateDatebar();drawStamps();
 /* ⚙️ Supabase 설정 — 대시보드에서 발급한 값을 넣으세요 (없으면 로컬 모드) */
 const SB_URL = '';        // 예: 'https://xxxx.supabase.co'
 const SB_KEY = '';        // anon public key
-const SB = (SB_URL && SB_KEY && window.supabase) ? window.supabase.createClient(SB_URL, SB_KEY) : null;
+SB = (SB_URL && SB_KEY && window.supabase) ? window.supabase.createClient(SB_URL, SB_KEY) : null;
 
 /* ---------- 화면 전환 ---------- */
 function showScreen(id){
