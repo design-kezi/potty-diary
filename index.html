@@ -955,8 +955,8 @@ initRooms();updateDatebar();drawStamps();
    운영 레이어: Supabase 인증/라우팅/동기화/마이페이지
    ================================================================ */
 /* ⚙️ Supabase 설정 — 대시보드에서 발급한 값을 넣으세요 (없으면 로컬 모드) */
-const SB_URL = '';        // 예: 'https://xxxx.supabase.co'
-const SB_KEY = '';        // anon public key
+const SB_URL = 'https://mokyffnomyniylniiqkz.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1va3lmZm5vbXluaXlsbmlpcWt6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQzNzEzODgsImV4cCI6MjA5OTk0NzM4OH0.Ukg8Hr8pYGJdEz8j9tuIhEcrKfDxrn01Woi2u9kkLs4';
 SB = (SB_URL && SB_KEY && window.supabase) ? window.supabase.createClient(SB_URL, SB_KEY) : null;
 
 /* ---------- 화면 전환 ---------- */
